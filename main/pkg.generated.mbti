@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/three-ocean/main"
+
+import {
+  "moonbit-community/three/core",
+}
+
+// Values
+pub fn resize(Double, Double) -> Unit
+
+pub fn set_assets(String) -> Unit
+
+pub fn set_clouds(Double) -> Unit
+
+pub fn set_cycle(Bool) -> Unit
+
+pub fn set_exposure(Double) -> Unit
+
+pub fn set_sun(Double, Double) -> Unit
+
+pub fn start(@core.JsValue, Double, Double, Double, (String?, String) -> Unit) -> Unit
+
+// Errors
+
+// Types and methods
+type App
+
+// Type aliases
+
+// Traits
