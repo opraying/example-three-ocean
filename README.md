@@ -28,3 +28,16 @@ Then serve the repository root (`python3 -m http.server 8000` from it) and open
 `http://localhost:8000/examples/ocean/index.html` in a browser with WebGPU. The page loads
 the debug build first because of a release-build compiler bug (see
 `repro/release_hoist_cycle`).
+
+## Standalone repo
+
+Extracted 2026-12-17 from `opraying/three.mbt` `examples/ocean` (history
+preserved via subtree split) and renamed to the example-app convention
+(`opraying/example-three-ocean`). It builds against the sibling
+`../three.mbt` checkout through `moon.work`.
+
+Build: `moon build --target js main` (bundle at the `_build/js/debug/…`
+path), or serve the repo root with any static file server after copying
+the built `main.js` next to `index.html`. Releases deploy that bundle to
+GitHub Pages (`.github/workflows/release.yml`); ducks/assets referenced
+through `assets.js` resolve against the three.mbt examples site upstream.
