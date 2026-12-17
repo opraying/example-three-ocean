@@ -5,8 +5,9 @@ pre-commit:
       glob: "*.mbt"
       run: export PATH="$HOME/.moon/bin:$PATH"; moon fmt --check {staged_files}
     check:
-      glob: "*.{mbt,mbti,pkg,mod}"
+      glob: "*.{mbt,mbti,pkg,mod,jsonc}"
       run: |
-        export PATH="$HOME/.moon/bin:$PATH"
+        export PATH="$HOME/.moon/bin:$HOME/.local/bin:$PATH"
         if [ -z "${MOON_WORK:-}" ] && [ -f "$HOME/.cache/mbt/workspaces/core/env.sh" ]; then set -a; source "$HOME/.cache/mbt/workspaces/core/env.sh"; set +a; fi
         moon check --deny-warn --target js
+        if command -v mx >/dev/null 2>&1; then mx check; fi

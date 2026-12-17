@@ -5,7 +5,7 @@ version = "0.1.0"
 repository = "https://github.com/opraying/example-three-ocean"
 
 import {
-  "opraying/three@0.1.0",
+  "opraying/three@0.2.0",
 }
 
 preferred_target = "js"

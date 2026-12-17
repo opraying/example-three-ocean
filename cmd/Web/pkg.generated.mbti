@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "opraying/three-ocean/main"
+package "opraying/example-three-ocean/cmd/Web"
 
 import {
   "opraying/three/core",

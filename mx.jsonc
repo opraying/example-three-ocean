@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/opraying/mbt-xtool/main/schemas/mx.schema.json",
+  "schema_version": 1,
+  "app": {
+    "name": "Three.js Ocean Demo",
+    "slug": "example-three-ocean",
+    "id": "dev.opraying.three.ocean",
+    "version": "0.1.0",
+    "build_number": 1,
+    "publisher": "Opraying",
+    "copyright": "Copyright 2026 Opraying",
+    "assets": ["cmd/Web/shell.css", "cmd/Web/shell.js", "cmd/Web/assets.js"]
+  },
+  "entry": {
+    "model": "native",
+    "web": "cmd/Web"
+  },
+  "web": {
+    "formats": ["web"],
+    "html": "cmd/Web/index.html",
+    "coop_coep": false
+  }
+}

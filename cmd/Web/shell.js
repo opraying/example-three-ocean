@@ -37,8 +37,9 @@ export function hasWebGPU() {
 export async function boot( name ) {
 
 	const candidates = [
+		'./Web.js',
 		'./main.js',
-		...[ 'debug', 'release' ].map( ( mode ) => `./_build/js/${ mode }/build/opraying/three-${ name }/main/main.js` )
+		...[ 'debug', 'release' ].map( ( mode ) => `./_build/js/${ mode }/build/opraying/example-three-ocean/cmd/Web/Web.js` )
 	];
 	for ( const path of candidates ) {
 

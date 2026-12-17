@@ -7,7 +7,7 @@
 ///|
 /// Base URL of the shared assets (models, textures, decoders); the page sets it from
 /// examples/assets.js before `start`.
-let assets_base : Ref[String] = { val: "../../.repos/three.js/examples/" }
+let assets_base : Ref[String] = { val: "../../.repos/three.js/examples/", }
 
 ///|
 pub fn set_assets(base : String) -> Unit {

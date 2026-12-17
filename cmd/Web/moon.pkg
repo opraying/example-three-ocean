@@ -12,11 +12,20 @@ import {
   "moonbitlang/core/math" @cmath,
 }
 
+pkgtype(kind: "executable")
+
 options(
-  "is-main": true,
   link: {
     "js": {
-      "exports": [ "start", "set_assets", "resize", "set_sun", "set_cycle", "set_exposure", "set_clouds" ],
+      "exports": [
+        "start",
+        "set_assets",
+        "resize",
+        "set_sun",
+        "set_cycle",
+        "set_exposure",
+        "set_clouds",
+      ],
       "format": "esm",
     },
   },

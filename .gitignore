@@ -3,4 +3,5 @@ _build/
 target/
 dist/
 *.log
+moon.work*
 scratchpad/

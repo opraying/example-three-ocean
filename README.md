@@ -21,23 +21,19 @@ second); the sliders move it by hand and set exposure and cloud cover.
 ## Run
 
 ```bash
-cd examples/ocean && moon build --target js
+source "$HOME/.cache/mbt/workspaces/core/env.sh"
+moon check --target js cmd/Web
+mx check
+mx pack -t web --release
 ```
 
-Then serve the repository root (`python3 -m http.server 8000` from it) and open
-`http://localhost:8000/examples/ocean/index.html` in a browser with WebGPU. The page loads
-the debug build first because of a release-build compiler bug (see
-`repro/release_hoist_cycle`).
+Or serve the repository root (`python3 -m http.server 8000`) after building `moon build --target js cmd/Web` and open `http://localhost:8000/cmd/Web/index.html` in a browser with WebGPU.
 
 ## Standalone repo
 
 Extracted 2026-12-17 from `opraying/three.mbt` `examples/ocean` (history
-preserved via subtree split) and renamed to the example-app convention
-(`opraying/example-three-ocean`). It builds against the sibling
-`../../github/three.mbt` checkout through `moon.work`.
-
-Build: `moon build --target js main` (bundle at the `_build/js/debug/…`
-path), or serve the repo root with any static file server after copying
-the built `main.js` next to `index.html`. Releases deploy that bundle to
-GitHub Pages (`.github/workflows/release.yml`); ducks/assets referenced
-through `assets.js` resolve against the three.mbt examples site upstream.
+preserved via subtree split) and packaged with `mx` (`mx.jsonc`, `cmd/Web/`).
+It consumes `opraying/three` from the registry or via the shared workspace
+(`source "$HOME/.cache/mbt/workspaces/core/env.sh"`). Releases build with
+`mx pack -t web --release` and deploy to GitHub Pages via `.github/workflows/release.yml`;
+ducks/assets referenced through `cmd/Web/assets.js` resolve against the upstream assets host.

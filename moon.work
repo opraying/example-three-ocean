@@ -1,6 +1,0 @@
-// The example builds against the port in ../../github/three.mbt through this
-// workspace.
-members = [
-  ".",
-  "../../github/three.mbt",
-]
