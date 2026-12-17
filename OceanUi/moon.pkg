@@ -1,0 +1,8 @@
+import {
+  "opraying/example-three-ocean/OceanCore",
+  "opraying/ui/Ui",
+  "opraying/ui-core/UiHostCore",
+  "opraying/ui-runtime/UiNative",
+}
+
+supported_targets = "native+js"

@@ -1,0 +1,62 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/example-three-ocean/OceanCore"
+
+import {
+  "opraying/three/core",
+  "opraying/ui-core/UiHostCore",
+  "opraying/webgpu/WebGPU",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct OceanEngine {
+  // private fields
+}
+pub fn OceanEngine::backend_label(Self) -> String
+pub fn OceanEngine::dispose(Self) -> Unit
+pub fn OceanEngine::frame_count(Self) -> Int32
+pub fn OceanEngine::is_ready(Self) -> Bool
+pub fn OceanEngine::new_native(@WebGPU.GpuDevice, @WebGPU.GpuCanvasContext, Double, Double, Double, on_ready? : (Result[String, String]) -> Unit) -> Self
+pub fn OceanEngine::on_input(Self, @UiHostCore.InputEvent) -> Unit
+pub fn OceanEngine::reset_camera(Self) -> Unit
+pub fn OceanEngine::resize(Self, Double, Double, Double) -> Unit
+pub fn OceanEngine::set_clouds(Self, Double) -> Unit
+pub fn OceanEngine::set_cycle(Self, Bool) -> Unit
+pub fn OceanEngine::set_exposure(Self, Double) -> Unit
+pub fn OceanEngine::set_sun(Self, Double, Double) -> Unit
+pub fn OceanEngine::tick(Self, Double) -> Bool
+
+pub struct OrbitState {
+  target_x : Double
+  target_y : Double
+  target_z : Double
+  init_radius : Double
+  init_azimuth : Double
+  init_polar : Double
+  min_radius : Double
+  max_radius : Double
+  min_polar : Double
+  max_polar : Double
+  rotate_speed : Double
+  damping_rate : Double
+  mut radius : Double
+  mut azimuth : Double
+  mut polar : Double
+  mut vel_az : Double
+  mut vel_pol : Double
+  mut dragging : Bool
+  mut last_x : Double
+  mut last_y : Double
+}
+pub fn OrbitState::new() -> Self
+pub fn OrbitState::on_input(Self, @UiHostCore.InputEvent) -> Unit
+pub fn OrbitState::position(Self) -> (Double, Double, Double)
+pub fn OrbitState::reset(Self) -> Unit
+pub fn OrbitState::update(Self, Double, @core.Object3D) -> Unit
+
+// Type aliases
+
+// Traits

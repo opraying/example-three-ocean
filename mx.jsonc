@@ -8,12 +8,22 @@
     "version": "0.1.0",
     "build_number": 1,
     "publisher": "Opraying",
-    "copyright": "Copyright 2026 Opraying",
-    "assets": ["cmd/Web/shell.css", "cmd/Web/shell.js", "cmd/Web/assets.js"]
+    "copyright": "Copyright 2026 Opraying"
   },
   "entry": {
     "model": "native",
+    "macos": "cmd/Macos",
     "web": "cmd/Web"
+  },
+  "apple": {
+    "signing": "adhoc",
+    "macos": {
+      "min_os": "14.0",
+      "category": "public.app-category.graphics-design",
+      "formats": ["app"],
+      "hardened_runtime": false,
+      "notarize": false
+    }
   },
   "web": {
     "formats": ["web"],

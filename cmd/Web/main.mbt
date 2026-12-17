@@ -1,280 +1,308 @@
-// Golden hour on the open sea, built from the MoonBit port's add-ons: SkyMesh (atmospheric
-// scattering with clouds) over WaterMesh (reflections and sun glitter), a flotilla of
-// rubber ducks loaded with GLTFLoader and bobbing on the swell, a chrome torus knot that
-// mirrors the sky, OrbitControls, and TSL bloom on the glare. Whenever the sun moves the
-// sky is re-baked through PMREMGenerator so every reflection follows it.
+///|
+extern "js" fn dom_el_as_three_js(el : @JsRuntime.Any) -> @core.JsValue =
+  #|(el) => el
 
 ///|
-/// Base URL of the shared assets (models, textures, decoders); the page sets it from
-/// examples/assets.js before `start`.
-let assets_base : Ref[String] = { val: "../../.repos/three.js/examples/", }
-
-///|
-pub fn set_assets(base : String) -> Unit {
-  assets_base.val = base
-}
-
-///|
-const DUCKS : Int32 = 7
-
-///|
-struct App {
-  renderer : @nodes.Renderer
-  camera : @core.Object3D
-}
-
-///|
-let app : Ref[App?] = { val: None, }
-
-///|
-/// Sun position in degrees: elevation above the horizon and azimuth.
-let elevation : Ref[Double] = { val: 4.0, }
-
-///|
-let azimuth : Ref[Double] = { val: 180.0, }
-
-///|
-/// While true the sun drifts through sunset on its own.
-let cycle : Ref[Bool] = { val: true, }
-
-///|
-/// Set by the sliders; the frame loop re-bakes the sky when it sees it.
-let sun_dirty : Ref[Bool] = { val: true, }
-
-///|
-let sky_ref : Ref[@core.Object3D?] = { val: None, }
-
-///|
-fn deg(d : Double) -> Double {
-  d * @cmath.PI / 180.0
-}
-
-///|
-pub fn start(
-  canvas : @core.JsValue,
-  width : Double,
-  height : Double,
-  pixel_ratio : Double,
-  on_ready : (String?, String) -> Unit,
-) -> Unit {
-  let renderer = @webgpu.WebGPURenderer::new(canvas~)
-  renderer.set_pixel_ratio(pixel_ratio)
-  renderer.set_size(width, height, update_style=false)
-  renderer.tone_mapping = @core.ACESFilmicToneMapping
-  renderer.tone_mapping_exposure = 0.12
-  let scene = @core.Scene::new()
-  let camera = @core.PerspectiveCamera::new(
-    fov=55.0,
-    aspect=width / height,
-    near=1.0,
-    far=20000.0,
-  )
-  camera.position.set(70.0, 24.0, 130.0) |> ignore
-  app.val = Some({ renderer, camera, })
-
-  // Water: a huge plane whose normal map scrolls; it reflects the sky and the floaters.
-  let water_normals = @loaders.TextureLoader::new().load(
-    assets_base.val + "textures/waternormals.jpg",
-  )
-  water_normals.wrap_s = @core.RepeatWrapping
-  water_normals.wrap_t = @core.RepeatWrapping
-  let water = @objects.WaterMesh::new(
-    Some(@geometries.PlaneGeometry::new(width=10000.0, height=10000.0)),
-    water_normals~,
-    sun_direction=@math.Vector3::new(0.0, 1.0, 0.0),
-    sun_color=0xffffff,
-    water_color=0x001e0f,
-    distortion_scale=3.7,
-  )
-  water.rotation.set(-@cmath.PI / 2.0, 0.0, 0.0) |> ignore
-  scene.add(water) |> ignore
-  let water_data = @objects.WaterMesh::of(water).unwrap()
-
-  // Sky: Preetham-style scattering with procedural clouds.
-  let sky = @objects.SkyMesh::new()
-  sky.scale.set(10000.0, 10000.0, 10000.0) |> ignore
-  scene.add(sky) |> ignore
-  sky_ref.val = Some(sky)
-  let sky_data = @objects.SkyMesh::of(sky).unwrap()
-  @nodes.InputNode::set_value(sky_data.turbidity, Number(10.0))
-  @nodes.InputNode::set_value(sky_data.rayleigh, Number(2.0))
-  @nodes.InputNode::set_value(sky_data.mie_coefficient, Number(0.005))
-  @nodes.InputNode::set_value(sky_data.mie_directional_g, Number(0.8))
-  @nodes.InputNode::set_value(sky_data.cloud_coverage, Number(0.4))
-  @nodes.InputNode::set_value(sky_data.cloud_density, Number(0.5))
-  @nodes.InputNode::set_value(sky_data.cloud_elevation, Number(0.5))
-
-  // A chrome torus knot: a mirror for the baked sky.
-  let chrome = @core.MeshStandardMaterial::new()
-  chrome.roughness = Some(0.05)
-  chrome.metalness = Some(1.0)
-  let knot = @core.Mesh::new(
-    geometry=@geometries.TorusKnotGeometry::new(
-      radius=11.0,
-      tube=3.2,
-      tubular_segments=200.0,
-      radial_segments=32.0,
-    ),
-    material=Single(chrome),
-  )
-  scene.add(knot) |> ignore
-
-  // The flotilla: one duck loaded, the rest cloned, spread on a slowly turning ring.
-  let ducks : Array[@core.Object3D] = []
-  // duck.glb is Draco-compressed: decode it with the vendored wasm decoder.
-  let draco = @addon_loaders.DRACOLoader::new().set_decoder_path(
-    assets_base.val + "jsm/libs/draco/gltf/",
-  )
-  let gltf_loader = @addon_loaders.GLTFLoader::new().set_draco_loader(draco)
-  gltf_loader.load(assets_base.val + "models/gltf/duck.glb", fn(gltf) {
-    guard gltf.scene is Some(model) else { return }
-    model.scale.set(48.0, 48.0, 48.0) |> ignore
-    for i in 0..<DUCKS {
-      let duck = if i == 0 { model } else { model.clone() }
-      scene.add(duck) |> ignore
-      ducks.push(duck)
-    }
-  })
-
-  // Orbit, kept above the water.
-  let controls = @controls.OrbitControls::new(camera, dom_element=canvas)
-  controls.max_polar_angle = @cmath.PI * 0.495
-  controls.target.set(0.0, 12.0, 0.0) |> ignore
-  controls.min_distance = 40.0
-  controls.max_distance = 320.0
-  controls.enable_damping = true
-  controls.update() |> ignore
-
-  // Scene pass + bloom for the glare on the water and the knot.
-  @tsl.load_display_bloom_node()
-  let pipeline = @nodes.RenderPipeline::new(renderer)
-  let scene_pass = @nodes.pass(scene, camera)
-  let scene_color = scene_pass.get_texture_node()
-  pipeline.output_node = scene_color.add(
-    @tsl.bloom(scene_color, strength=0.18, radius=0.2, threshold=0.0),
-  )
-
-  // Re-bakes the sky into PMREM for the environment whenever the sun moved.
-  let pmrem = @nodes.PMREMGenerator::new(renderer)
-  let env_scene = @core.Scene::new()
-  let env_target : Ref[@core.RenderTarget?] = { val: None, }
-  let sun = @math.Vector3::new(0.0, 0.0, 0.0)
-  let update_sun = fn() {
-    sun.set_from_spherical_coords(
-      1.0,
-      deg(90.0 - elevation.val),
-      deg(azimuth.val),
-    )
-    |> ignore
-    @nodes.InputNode::set_value(sky_data.sun_position, Vector3(sun.clone()))
-    @nodes.InputNode::set_value(
-      water_data.sun_direction,
-      Vector3(sun.clone().normalize()),
-    )
-    // Bake into the same render target every time. A new target per bake would give
-    // `scene.environment` a new texture, and every lit material would recompile its
-    // pipelines mid-animation: a visible hitch twice a second.
-    env_scene.add(sky) |> ignore
-    let target = pmrem.from_scene(env_scene, render_target?=env_target.val)
-    scene.add(sky) |> ignore
-    scene.as_scene().environment = Some(target.texture())
-    env_target.val = Some(target)
+fn parse_nonneg_double(text : String) -> Double? {
+  if text.is_empty() {
+    return None
   }
-  renderer.init(on_done=fn(error) {
-    if error is Some(_) {
-      on_ready(error, "")
-      return
+  let mut whole = 0.0
+  let mut frac = 0.0
+  let mut scale = 1.0
+  let mut seen_dot = false
+  let mut seen_digit = false
+  for ch in text {
+    if ch == '.' && !seen_dot {
+      seen_dot = true
+    } else {
+      let d = ch.to_int() - '0'.to_int()
+      if d < 0 || d > 9 {
+        return None
+      }
+      seen_digit = true
+      if seen_dot {
+        scale = scale * 10.0
+        frac = frac + d.to_double() / scale
+      } else {
+        whole = whole * 10.0 + d.to_double()
+      }
     }
-    let mut last_bake = -1.0
-    renderer.set_animation_loop(
-      Some(fn(now, _) {
-        let t = now / 1000.0
-        if cycle.val {
-          // From late afternoon through sunset to dusk and back, every ~70 s.
-          elevation.val = 5.5 + 6.5 * @cmath.sin(t * 0.09)
-          // The sky is re-baked at most twice a second while it drifts.
-          if t - last_bake > 0.5 {
-            sun_dirty.val = true
+  }
+  if seen_digit {
+    Some(whole + frac)
+  } else {
+    None
+  }
+}
+
+///|
+fn parse_query_seconds(search : String) -> Double {
+  let raw = match search.strip_prefix("?") {
+    Some(s) => s.to_owned()
+    None => search
+  }
+  if raw.is_empty() {
+    return 0.0
+  }
+  for part_view in raw.split("&") {
+    let part = part_view.to_owned()
+    match part.find("=") {
+      Some(eq_idx) => {
+        let k = part[0:eq_idx].to_owned()
+        let v = part[eq_idx + 1:].to_owned()
+        if k == "seconds" {
+          match parse_nonneg_double(v) {
+            Some(s) => return s
+            None => ()
           }
         }
-        if sun_dirty.val {
-          update_sun()
-          sun_dirty.val = false
-          last_bake = t
-        }
-        for i, duck in ducks {
-          let phase = i.to_double() * 0.9
-          let angle = t * 0.04 +
-            i.to_double() * 2.0 * @cmath.PI / DUCKS.to_double()
-          let r = 38.0 + 6.0 * @cmath.sin(t * 0.3 + phase)
-          duck.position.set(
-            r * @cmath.cos(angle),
-            1.2 * @cmath.sin(t * 1.3 + phase),
-            r * @cmath.sin(angle),
-          )
-          |> ignore
-          // Face along the ring and rock with the swell.
-          duck.rotation.set(
-            0.12 * @cmath.sin(t * 1.1 + phase),
-            -angle + @cmath.PI,
-            0.1 * @cmath.sin(t * 0.9 + phase * 2.0),
-          )
-          |> ignore
-        }
-        knot.position.set(0.0, 26.0 + 4.0 * @cmath.sin(t * 0.7), 0.0) |> ignore
-        knot.rotation.set(t * 0.3, t * 0.37, 0.0) |> ignore
-        controls.update() |> ignore
-        pipeline.render()
-      }),
-    )
-    let backend = if renderer.backend.has_flag("isWebGPUBackend") {
-      "WebGPU"
-    } else {
-      "WebGL 2 (fallback)"
+      }
+      None => ()
     }
-    on_ready(None, backend)
-  })
+  }
+  0.0
 }
 
 ///|
-pub fn resize(width : Double, height : Double) -> Unit {
-  guard app.val is Some({ renderer, camera, }) else { return }
-  renderer.set_size(width, height, update_style=false)
-  camera.as_perspective_camera().aspect = width / height
-  camera.update_projection_matrix()
+fn resolve_container(doc : @Dom.Document) -> @Dom.Element {
+  try {
+    match doc.query_selector("#app") {
+      Some(el) => return el
+      None => ()
+    }
+    match doc.query_selector("#root") {
+      Some(el) => return el
+      None => ()
+    }
+  } catch {
+    _ => ()
+  }
+  match doc.body() {
+    Some(any_body) =>
+      match @Dom.Element::cast(any_body) {
+        Some(el) => return el
+        None => ()
+      }
+    None => ()
+  }
+  match doc.document_element() {
+    Some(el) => el
+    None =>
+      doc.create_element("div") catch {
+        _ => abort("OceanWeb: cannot resolve DOM container")
+      }
+  }
 }
 
 ///|
-/// Moves the sun (degrees) and stops the automatic cycle.
-pub fn set_sun(elevation_deg : Double, azimuth_deg : Double) -> Unit {
-  elevation.val = elevation_deg
-  azimuth.val = azimuth_deg
-  cycle.val = false
-  sun_dirty.val = true
+fn ev_dims(ev : @UiGpu.GpuSurfaceEvent) -> (Double, Double, Double) {
+  let scale = if ev.scale > 0.0 { ev.scale } else { 1.0 }
+  let w = if ev.width > 0.0 {
+    ev.width
+  } else {
+    ev.pixel_width.to_double() / scale
+  }
+  let h = if ev.height > 0.0 {
+    ev.height
+  } else {
+    ev.pixel_height.to_double() / scale
+  }
+  (w.max(1.0), h.max(1.0), scale)
 }
 
 ///|
-pub fn set_cycle(on : Bool) -> Unit {
-  cycle.val = on
-}
-
-///|
-pub fn set_exposure(exposure : Double) -> Unit {
-  guard app.val is Some({ renderer, .. }) else { return }
-  renderer.tone_mapping_exposure = exposure
-}
-
-///|
-pub fn set_clouds(coverage : Double) -> Unit {
-  guard sky_ref.val is Some(sky) else { return }
-  @nodes.InputNode::set_value(
-    @objects.SkyMesh::of(sky).unwrap().cloud_coverage,
-    Number(coverage),
-  )
-  sun_dirty.val = true
-}
-
-///|
+/// Browser HostDom entry point for `example-three-ocean`: mounts `@OceanUi.ocean_ui()`
+/// in CSS-Native `AppShell` mode with live `@Tailwind.TailwindSheet` CSS compilation,
+/// `HostDom::register_gpu_view` canvas lifecycle + Three.js WebGPU, and `start_frame_loop`.
 fn main {
+  let doc = @Window.document() catch {
+    err => abort("OceanWeb: document unavailable: \{err}")
+  }
+  let container = resolve_container(doc)
+  let search = @Window.location().search() catch { _ => "" }
+  let max_seconds = parse_query_seconds(search)
 
+  let controller = @OceanUi.OceanController::new()
+  let props = @OceanUi.OceanUiProps::new(controller)
+  let gpu_gen : Ref[Int32] = { val: 0, }
+  let surface_destroyed : Ref[Bool] = { val: false, }
+  let latest_ev : Ref[@UiGpu.GpuSurfaceEvent?] = { val: None, }
+  let active_engine : Ref[@OceanCore.OceanEngine?] = { val: None, }
+  let pending_status : Ref[String?] = { val: None, }
+  let root_ref : Ref[
+    @UiNativeReconciler.MountedNativeRoot[
+      Int32,
+      @OceanUi.OceanModel,
+      @OceanUi.OceanMsg,
+    ]?,
+  ] = { val: None, }
+
+  let publish_status = fn(text : String) {
+    match root_ref.val {
+      Some(root) => root.send(SetStatus(text))
+      None => pending_status.val = Some(text)
+    }
+  }
+
+  let (surface, root) = @UiNativeDom.mount_css_native(
+    doc,
+    container,
+    @OceanUi.ocean_ui(),
+    props,
+    viewport_mode=@UiHostCore.WebViewportMode::AppShell,
+    setup_session=fn(surface, sess) {
+      surface.set_dark_mode(true)
+      @HostDom.register_gpu_view(
+        surface,
+        sess,
+        on_gpu_ready=fn(ev) {
+          gpu_gen.val += 1
+          surface_destroyed.val = false
+          latest_ev.val = Some(ev)
+          let req_gen = gpu_gen.val
+          match active_engine.val {
+            Some(prev) => {
+              prev.dispose()
+              controller.detach()
+              active_engine.val = None
+            }
+            None => ()
+          }
+          let canvas_el = match ev.surface {
+            DomCanvas(key) =>
+              match @HostDom.dom_canvas_element(key) {
+                Some(el) => el
+                None => {
+                  publish_status("DOM canvas \{key} missing")
+                  return
+                }
+              }
+            _ => {
+              publish_status("Expected DOM canvas surface")
+              return
+            }
+          }
+          let (w, h, scale) = ev_dims(ev)
+          let eng_ref : Ref[@OceanCore.OceanEngine?] = { val: None, }
+          let engine = @OceanCore.OceanEngine::new_web(
+            dom_el_as_three_js(canvas_el.as_any()),
+            w,
+            h,
+            scale,
+            on_ready=fn(res) {
+              if surface_destroyed.val || gpu_gen.val != req_gen {
+                match eng_ref.val {
+                  Some(e) => e.dispose()
+                  None => ()
+                }
+                return
+              }
+              match latest_ev.val {
+                Some(latest) =>
+                  if latest.pixel_width != ev.pixel_width ||
+                    latest.pixel_height != ev.pixel_height ||
+                    latest.scale != ev.scale {
+                    let (lw, lh, lscale) = ev_dims(latest)
+                    match eng_ref.val {
+                      Some(e) => e.resize(lw, lh, lscale)
+                      None => ()
+                    }
+                  }
+                None => ()
+              }
+              match res {
+                Ok(label) => publish_status(label)
+                Err(msg) => publish_status("Error: \{msg}")
+              }
+            },
+          )
+          eng_ref.val = Some(engine)
+          active_engine.val = Some(engine)
+          controller.attach(engine)
+        },
+        on_gpu_resize=fn(ev) {
+          latest_ev.val = Some(ev)
+          match active_engine.val {
+            Some(engine) => {
+              let (w, h, scale) = ev_dims(ev)
+              engine.resize(w, h, scale)
+            }
+            None => ()
+          }
+        },
+        on_surface_destroy=fn(_id, _handle) {
+          gpu_gen.val += 1
+          surface_destroyed.val = true
+          match active_engine.val {
+            Some(engine) => {
+              engine.dispose()
+              controller.detach()
+              active_engine.val = None
+            }
+            None => ()
+          }
+        },
+      )
+    },
+  )
+  root_ref.val = Some(root)
+  match pending_status.val {
+    Some(s) => {
+      pending_status.val = None
+      root.send(SetStatus(s))
+    }
+    None => ()
+  }
+
+  let sheet = @Tailwind.TailwindSheet::new()
+  let syncing : Ref[Bool] = { val: false, }
+  let sync_tw = fn() {
+    if syncing.val {
+      return
+    }
+    syncing.val = true
+    sheet.clear()
+    for cls in root.class_lists() {
+      sheet.add_classes(cls)
+    }
+    surface.apply_css_stylesheet(sheet.to_css())
+    syncing.val = false
+  }
+  sync_tw()
+  ignore(root.session().add_after_flush_hook(sync_tw))
+
+  let stop_loop : Ref[(() -> Unit)?] = { val: None, }
+  let started : Ref[Double] = { val: 0.0, }
+  let last : Ref[Double] = { val: 0.0, }
+  let stopped : Ref[Bool] = { val: false, }
+  stop_loop.val = Some(
+    surface.start_frame_loop(fn(ts_ms) {
+      if stopped.val {
+        return
+      }
+      if started.val == 0.0 {
+        started.val = ts_ms
+        last.val = ts_ms
+      }
+      let dt = ((ts_ms - last.val) / 1000.0).min(0.25).max(0.0)
+      last.val = ts_ms
+      match active_engine.val {
+        Some(engine) => ignore(engine.tick(dt))
+        None => ()
+      }
+      if max_seconds > 0.0 && (ts_ms - started.val) / 1000.0 >= max_seconds {
+        stopped.val = true
+        let frames = match active_engine.val {
+          Some(engine) => engine.frame_count()
+          None => 0
+        }
+        println("OceanWeb: \{frames} frames rendered")
+        match stop_loop.val {
+          Some(stop) => stop()
+          None => ()
+        }
+      }
+    }),
+  )
 }

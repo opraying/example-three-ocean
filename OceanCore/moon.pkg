@@ -1,0 +1,17 @@
+import {
+  "opraying/three/core",
+  "opraying/three/math",
+  "opraying/three/geometries",
+  "opraying/three/nodes",
+  "opraying/three/renderers/webgpu",
+  "opraying/three/renderers/gpu" @three_gpu,
+  "opraying/three/addons/objects",
+  "opraying/three/addons/tsl",
+  "opraying/webgpu/WebGPU" @wgpu,
+  "opraying/ui-core/UiHostCore",
+  "moonbitlang/core/math" @cmath,
+}
+
+supported_targets = "native+js"
+
+warnings = "-29"

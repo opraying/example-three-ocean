@@ -1,32 +1,22 @@
 import {
+  "opraying/example-three-ocean/OceanCore",
+  "opraying/example-three-ocean/OceanUi",
+  "opraying/ui-native/UiNativeDom",
+  "opraying/ui-runtime/UiNativeReconciler",
+  "opraying/ui-host/HostDom",
+  "opraying/ui-core/UiGpu",
+  "opraying/ui-core/UiHostCore",
+  "opraying/tailwind/Tailwind",
   "opraying/three/core",
-  "opraying/three/math",
-  "opraying/three/geometries",
-  "opraying/three/loaders",
-  "opraying/three/nodes",
-  "opraying/three/renderers/webgpu",
-  "opraying/three/addons/controls",
-  "opraying/three/addons/loaders" @addon_loaders,
-  "opraying/three/addons/objects",
-  "opraying/three/addons/tsl",
-  "moonbitlang/core/math" @cmath,
+  "opraying/js/Dom",
+  "opraying/js/Window",
+  "opraying/js/JsRuntime",
 }
+
+supported_targets = "js"
 
 pkgtype(kind: "executable")
 
 options(
-  link: {
-    "js": {
-      "exports": [
-        "start",
-        "set_assets",
-        "resize",
-        "set_sun",
-        "set_cycle",
-        "set_exposure",
-        "set_clouds",
-      ],
-      "format": "esm",
-    },
-  },
+  link: { "js": { "format": "esm" } },
 )

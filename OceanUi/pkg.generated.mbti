@@ -1,0 +1,64 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "opraying/example-three-ocean/OceanUi"
+
+import {
+  "opraying/example-three-ocean/OceanCore",
+  "opraying/ui-core/UiHostCore",
+  "opraying/ui/Ui",
+}
+
+// Values
+pub fn ocean_ui() -> @Ui.UiComp[OceanUiProps, OceanModel, OceanMsg, @Ui.NoEnv]
+
+// Errors
+
+// Types and methods
+pub struct OceanController {
+  // private fields
+}
+pub fn OceanController::attach(Self, @OceanCore.OceanEngine) -> Unit
+pub fn OceanController::detach(Self) -> Unit
+pub fn OceanController::engine(Self) -> @OceanCore.OceanEngine?
+pub fn OceanController::new() -> Self
+pub fn OceanController::on_input(Self, @UiHostCore.InputEvent) -> Unit
+pub fn OceanController::reset_camera(Self) -> Unit
+pub fn OceanController::set_clouds(Self, Double) -> Unit
+pub fn OceanController::set_cycle(Self, Bool) -> Unit
+pub fn OceanController::set_exposure(Self, Double) -> Unit
+pub fn OceanController::set_sun(Self, Double, Double) -> Unit
+
+pub(all) struct OceanModel {
+  cycle : Bool
+  elevation : Double
+  azimuth : Double
+  exposure : Double
+  clouds : Double
+  panel_open : Bool
+  status : String
+}
+
+pub(all) enum OceanMsg {
+  SetCycle(Bool)
+  SetElevation(Double)
+  SetAzimuth(Double)
+  SetExposure(Double)
+  SetClouds(Double)
+  TogglePanel
+  ResetCamera
+  Input(@UiHostCore.InputEvent)
+  SetStatus(String)
+}
+
+pub(all) struct OceanUiProps {
+  controller : OceanController
+  initial_elevation : Double
+  initial_azimuth : Double
+  initial_cycle : Bool
+  initial_exposure : Double
+  initial_clouds : Double
+}
+pub fn OceanUiProps::new(OceanController, initial_elevation? : Double, initial_azimuth? : Double, initial_cycle? : Bool, initial_exposure? : Double, initial_clouds? : Double) -> Self
+
+// Type aliases
+
+// Traits
