@@ -5,3 +5,5 @@ dist/
 *.log
 moon.work*
 scratchpad/
+.direnv/
+.DS_Store
